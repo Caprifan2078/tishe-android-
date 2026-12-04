@@ -26,8 +26,10 @@ s = replace_once(s,
     var pendingAdvance by remember(level.name) { mutableStateOf<Pair<String, Int>?>(null) }
     LaunchedEffect(pendingAdvance, answers, index) {
         val target = pendingAdvance
-        if (target != null && questions[index].question.id == target.first &&
-            answers[target.first] == target.second) {
+        if (target != null && questions.getOrNull(index)?.question?.id != target.first) {
+            // Moving away cancels the navigation request, not the saved answer.
+            pendingAdvance = null
+        } else if (target != null && answers[target.first] == target.second) {
             pendingAdvance = null
             if (index == questions.lastIndex) showResults = true
             else onMove(index + 1)
@@ -77,8 +79,10 @@ s = replace_once(s,
     var pendingAdvance by remember(module.id) { mutableStateOf<Pair<String, Int>?>(null) }
     LaunchedEffect(pendingAdvance, answers, index) {
         val target = pendingAdvance
-        if (target != null && module.questions[index].id == target.first &&
-            answers[target.first] == target.second) {
+        if (target != null && module.questions.getOrNull(index)?.id != target.first) {
+            // Moving away cancels the navigation request, not the saved answer.
+            pendingAdvance = null
+        } else if (target != null && answers[target.first] == target.second) {
             pendingAdvance = null
             if (index == module.questions.lastIndex) showResults = true
             else index++

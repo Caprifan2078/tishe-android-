@@ -45,6 +45,34 @@ class RapidAnswerAndSurveyCompassUiTest {
         assertEquals(1, AssessmentJourney.progress(mode, state.value).answered)
     }
 
+    @Test fun delayedAnswerCannotAdvanceAfterLeavingAndReturningToQuestion() {
+        val mode = JourneyLevel.START
+        val first = AssessmentJourney.questions(mode)[0]
+        val state = mutableStateOf<Map<String, Int>>(emptyMap())
+        val cursor = mutableIntStateOf(0)
+        val offered = mutableStateOf<Pair<String, Int>?>(null)
+        compose.setContent {
+            MaterialTheme {
+                JourneyScreen(mode, state.value, cursor.intValue,
+                    onAnswer = { id, value -> offered.value = id to value },
+                    onMove = { cursor.intValue = it },
+                    onBack = {}, onCompass = {})
+            }
+        }
+        compose.onNodeWithTag("journey_quick_mode").performClick()
+        compose.onNodeWithText("Часто").performClick()
+        compose.waitForIdle()
+        assertEquals(first.question.id to 3, offered.value)
+        compose.runOnIdle { cursor.intValue = 1 }
+        compose.waitForIdle()
+        compose.runOnIdle { state.value = state.value + offered.value!! }
+        compose.waitForIdle()
+        compose.runOnIdle { cursor.intValue = 0 }
+        compose.waitForIdle()
+        assertEquals("Stale navigation request must not jump again", 0, cursor.intValue)
+        assertEquals(3, state.value[first.question.id])
+    }
+
     @Test fun lastJourneyAnswerInQuickModeOpensReportWithAllForty() {
         val mode = JourneyLevel.START
         val questions = AssessmentJourney.questions(mode)
